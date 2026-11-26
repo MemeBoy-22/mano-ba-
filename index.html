@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="kha">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mano ba balain</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2.5rem;
+      padding: 1rem;
+      background: linear-gradient(135deg, #1e1b4b, #581c87);
+      color: #fff;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      text-align: center;
+      overflow: hidden;
+    }
+
+    h1 { font-size: clamp(2rem, 8vw, 4rem); }
+
+    button {
+      width: min(70vw, 260px);
+      aspect-ratio: 1;
+      border: none;
+      border-radius: 50%;
+      background: #facc15;
+      color: #1e1b4b;
+      font: 900 7rem/1 system-ui, sans-serif;
+      cursor: pointer;
+      box-shadow: 0 12px 0 #a16207, 0 20px 40px rgba(0, 0, 0, 0.4);
+      transition: transform 0.1s, box-shadow 0.1s;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    button:active {
+      transform: translateY(8px);
+      box-shadow: 0 4px 0 #a16207, 0 10px 20px rgba(0, 0, 0, 0.4);
+    }
+
+    button:focus-visible { outline: 4px solid #fff; outline-offset: 8px; }
+
+    button.revealed {
+      font-size: clamp(2.5rem, 13vw, 4rem);
+      animation: pop 0.5s ease-out;
+    }
+
+    @keyframes pop {
+      0%   { transform: scale(0.6); }
+      60%  { transform: scale(1.15); }
+      100% { transform: scale(1); }
+    }
+
+    canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <h1>Mano ba balain</h1>
+  <button id="btn" type="button" aria-live="polite">?</button>
+  <canvas id="confetti" aria-hidden="true"></canvas>
+
+  <script>
+    const btn = document.getElementById("btn");
+    const canvas = document.getElementById("confetti");
+    const ctx = canvas.getContext("2d");
+    const colors = ["#f43f5e", "#facc15", "#22c55e", "#38bdf8", "#a855f7", "#fb923c", "#ffffff"];
+    let pieces = [];
+    let running = false;
+    let last = 0;
+
+    function resize() {
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = window.innerWidth * dpr;
+      canvas.height = window.innerHeight * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    function burst(x, y, count) {
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 4 + Math.random() * 12;
+        pieces.push({
+          x: x,
+          y: y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 7,
+          size: 6 + Math.random() * 8,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rotation: Math.random() * Math.PI * 2,
+          spin: (Math.random() - 0.5) * 0.3
+        });
+      }
+      if (!running) {
+        running = true;
+        last = performance.now();
+        requestAnimationFrame(draw);
+      }
+    }
+
+    function draw(now) {
+      // Keeps the speed the same on 60 Hz and 120 Hz screens
+      const step = Math.max(0, Math.min((now - last) / 16.67, 3));
+      last = now;
+      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
+      for (const p of pieces) {
+        p.vx *= Math.pow(0.98, step);                      // air drag
+        p.vy = p.vy * Math.pow(0.98, step) + 0.3 * step;   // drag + gravity
+        p.x += p.vx * step;
+        p.y += p.vy * step;
+        p.rotation += p.spin * step;
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rotation);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+        ctx.restore();
+      }
+
+      pieces = pieces.filter(p => p.y < window.innerHeight + 20);
+
+      if (pieces.length) {
+        requestAnimationFrame(draw);
+      } else {
+        running = false;
+      }
+    }
+
+    btn.addEventListener("click", () => {
+      btn.textContent = "DEEN!";
+
+      // Restart the pop animation on every press
+      btn.classList.remove("revealed");
+      void btn.offsetWidth;
+      btn.classList.add("revealed");
+
+      const r = btn.getBoundingClientRect();
+      burst(r.left + r.width / 2, r.top + r.height / 2, 180);
+    });
+  </script>
+</body>
+</html>
